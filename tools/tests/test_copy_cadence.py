@@ -118,7 +118,11 @@ int main(void) {
         block = source[start:source.index("\n        }", start)]
         program = """
 #include <assert.h>
+#include <stdint.h>
 struct copy_cadence { int steady; };
+static int64_t now_ns(void) { return 0; }
+static int measured;
+static void ahb_swapchain_copied(int64_t took_ns) { measured += took_ns == 0; }
 struct surface { struct copy_cadence copy_cadence; };
 static int hidden, attempted, child;
 #define VKP_FIFO_DECLINED 1
@@ -130,10 +134,11 @@ static int hidden, attempted, child;
 static void run(int fifo_copy, int result, int child_result) {
     struct surface s = {{1}}, *ls = &s;
     int rendered, copy = 0;
-    int fg_pass = 0, generated = 0, r = -1, li = fifo_copy ? 0 : -1, fx_on = 0, ov_done = 0;
+    int fg_pass = 0, generated = 0, r = -1, li = fifo_copy ? 0 : -1, fx_on = 0, ov_done = 0, copy_chosen = 1;
     const char *hdr_copy = 0;
-    hidden = attempted = child = 0;
+    hidden = attempted = child = measured = 0;
 """ + attempt + """
+    assert(measured == (child && !child_result));
     if (fifo_copy && result == VKP_FIFO_DECLINED) {
         assert(child == 1 && r == child_result && ov_done && !hidden && !s.copy_cadence.steady);
         if (!r) return;
